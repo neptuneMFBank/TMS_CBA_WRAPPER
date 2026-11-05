@@ -602,18 +602,18 @@ public class Cron {
             Optional<VirtualAccountModel> virtualAccountModel1 = virtualAccountRepository.findByCustomerUpdateRequired(true);
             System.out.println(" virtualAccountModel updateVirtualAccountToCustomerAsync = " + virtualAccountModel1.toString());
 
-                System.out.println("processing 1 ============================== updateVirtualAccountToCustomerAsync ");
-                if(virtualAccountModel1.get().getCustomerUpdateRequired()){
-                    System.out.println("processing 2 ============================== updateVirtualAccountToCustomerAsync " + virtualAccountModel1.toString());
-                    virtualAccountModel1.get().setVirtual_account_number(virtualAccountModel1.get().getParent_account());
-                    virtualAccountModel1.get().setSyncToBiz(false);
-                    virtualAccountModel1.get().setAccountAdded(true);
-                    virtualAccountModel1.get().setCustomerUpdateRequired(false);
-                    virtualAccountRepository.save(virtualAccountModel1.get());
-                    customerService.toggleCustomerAcct(Customer.ToggleIsPosSettlementAccountRequest.newBuilder().setAccountNumber(virtualAccountModel1.get().getParent_account()).setInitiator("").build());
+            System.out.println("processing 1 ============================== updateVirtualAccountToCustomerAsync ");
+            if(virtualAccountModel1.get().getCustomerUpdateRequired()){
+                System.out.println("processing 2 ============================== updateVirtualAccountToCustomerAsync " + virtualAccountModel1.toString());
+                virtualAccountModel1.get().setVirtual_account_number(virtualAccountModel1.get().getParent_account());
+                virtualAccountModel1.get().setSyncToBiz(false);
+                virtualAccountModel1.get().setAccountAdded(true);
+                virtualAccountModel1.get().setCustomerUpdateRequired(false);
+                virtualAccountRepository.save(virtualAccountModel1.get());
+                customerService.toggleCustomerAcct(Customer.ToggleIsPosSettlementAccountRequest.newBuilder().setAccountNumber(virtualAccountModel1.get().getParent_account()).setInitiator("").build());
 
-                    System.out.println("response customer updateVirtualAccountToCustomerAsync = ");
-                }
+                System.out.println("response customer updateVirtualAccountToCustomerAsync = ");
+            }
 
             System.out.println("ended 1 ============================== updateVirtualAccountToCustomerAsync ");
 
@@ -631,42 +631,42 @@ public class Cron {
     public void setAdminOtp(){
         List<VirtualAccountModel> virtualAccountModel = virtualAccountRepository.findAll();
 
-            String token = helpers.generateRandom8DigitNumber();
-            String hashedToken = passwordEncoder.encode(token);
+        String token = helpers.generateRandom8DigitNumber();
+        String hashedToken = passwordEncoder.encode(token);
 
-            for (VirtualAccountModel virtualAccountModel1 : virtualAccountModel) {
-                if(virtualAccountModel1.getOtp() == null) {
-                    log.info("virtual account number without admin pin {} ", virtualAccountModel1.getVirtual_account_number());
-                    virtualAccountModel1.setOtp(hashedToken);
-                    virtualAccountModel1.setMessageSent(false);
-                    virtualAccountModel1.setUnHashedPin(token);
+        for (VirtualAccountModel virtualAccountModel1 : virtualAccountModel) {
+            if(virtualAccountModel1.getOtp() == null) {
+                log.info("virtual account number without admin pin {} ", virtualAccountModel1.getVirtual_account_number());
+                virtualAccountModel1.setOtp(hashedToken);
+                virtualAccountModel1.setMessageSent(false);
+                virtualAccountModel1.setUnHashedPin(token);
+                virtualAccountRepository.save(virtualAccountModel1);
+
+
+                String phoneNumber = helpers.normalizePhoneNumber(virtualAccountModel1.getPhone_number());
+                String message = "Your Admin PIN is " + token + ". You can reset it from the settings menu.";
+
+                SendNotifications notification = SendNotifications.builder()
+                        .title("Admin Access Pin")
+                        .message(message)
+                        .receiverPhoneNumber(phoneNumber)
+                        .receiverPhoneCountry("NG")
+                        .sendtext(true)
+                        .sendmail(false)
+                        .attachment(false)
+                        .file("")
+                        .build();
+
+                notification_service.Notifications.NotificationResponse response = notifications.sendNotification(notification);
+
+                log.info("setAdminOtp response {} ", response);
+
+                if (response.getCode().equals("200")) {
+                    virtualAccountModel1.setMessageSent(true);
                     virtualAccountRepository.save(virtualAccountModel1);
-
-
-                    String phoneNumber = helpers.normalizePhoneNumber(virtualAccountModel1.getPhone_number());
-                    String message = "Your Admin PIN is " + token + ". You can reset it from the settings menu.";
-
-                    SendNotifications notification = SendNotifications.builder()
-                            .title("Admin Access Pin")
-                            .message(message)
-                            .receiverPhoneNumber(phoneNumber)
-                            .receiverPhoneCountry("NG")
-                            .sendtext(true)
-                            .sendmail(false)
-                            .attachment(false)
-                            .file("")
-                            .build();
-
-                    notification_service.Notifications.NotificationResponse response = notifications.sendNotification(notification);
-
-                    log.info("setAdminOtp response {} ", response);
-
-                    if (response.getCode().equals("200")) {
-                        virtualAccountModel1.setMessageSent(true);
-                        virtualAccountRepository.save(virtualAccountModel1);
-                    }
                 }
             }
+        }
     }
 
     @Scheduled(cron = "*/20 * * * * *")
@@ -1440,5 +1440,3 @@ public class Cron {
         return String.format("%06d", random.nextInt(1_000_000));
     }
 }
-
-
