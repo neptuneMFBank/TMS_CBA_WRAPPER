@@ -112,6 +112,9 @@ public class ReportsController {
                 row.setTotalTransfer(transfers.stream().mapToDouble(DetailedReportRow::getAmount).sum());
                 row.setTransferCharges(summary.getTotalOutwardCharge());
                 row.setRsm(terminal.rsm);
+                row.setBalanceAsAt(summary.getBalanceAsAt());
+                row.setLastDepositDate(StringUtils.trimToNull(summary.getLastDepositDate()));
+                row.setLastWithdrawalDate(StringUtils.trimToNull(summary.getLastWithdrawalDate()));
                 rows.add(row);
             }
 
@@ -121,6 +124,11 @@ public class ReportsController {
             totals.put("cardCharges", rows.stream().mapToDouble(RsmSummaryReportRow::getCardCharges).sum());
             totals.put("totalTransfer", rows.stream().mapToDouble(RsmSummaryReportRow::getTotalTransfer).sum());
             totals.put("transferCharges", rows.stream().mapToDouble(RsmSummaryReportRow::getTransferCharges).sum());
+            // Each account's balance counted once, even if several terminals settle into it.
+            totals.put("balanceAsAt", rows.stream()
+                    .filter(r -> r.getAccountNumber() != null)
+                    .collect(Collectors.toMap(RsmSummaryReportRow::getAccountNumber, RsmSummaryReportRow::getBalanceAsAt, (a, b) -> a))
+                    .values().stream().mapToDouble(Double::doubleValue).sum());
 
             return ok(new ReportResponse<>(range[0].toString(), range[1].toString(), totals, rows));
         } catch (Exception e) {
@@ -178,6 +186,12 @@ public class ReportsController {
                 totals.put("coreTotalCardTransaction", summaries.values().stream().mapToDouble(PosTransactionSummary::getTotalAmount).sum());
                 totals.put("coreCardCharges", summaries.values().stream().mapToDouble(PosTransactionSummary::getTotalCardCharge).sum());
                 totals.put("coreTransferCharges", summaries.values().stream().mapToDouble(PosTransactionSummary::getTotalOutwardCharge).sum());
+                totals.put("coreBalanceAsAt", summaries.values().stream().mapToDouble(PosTransactionSummary::getBalanceAsAt).sum());
+                // Latest across the accounts in the report (yyyy-MM-dd sorts as text); null if none.
+                totals.put("coreLastDepositDate", summaries.values().stream().map(PosTransactionSummary::getLastDepositDate)
+                        .filter(StringUtils::isNotBlank).max(Comparator.naturalOrder()).orElse(null));
+                totals.put("coreLastWithdrawalDate", summaries.values().stream().map(PosTransactionSummary::getLastWithdrawalDate)
+                        .filter(StringUtils::isNotBlank).max(Comparator.naturalOrder()).orElse(null));
             }
 
             return ok(new ReportResponse<>(range[0].toString(), range[1].toString(), totals, rows));
