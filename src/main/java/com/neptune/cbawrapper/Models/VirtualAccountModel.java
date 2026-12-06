@@ -57,6 +57,13 @@ public class VirtualAccountModel {
     private Boolean bypassActive = false;
     private String bypassExpiry;
     private String bypassAgentId;
+    private String status;
+    private String rsm;
+    // The owner's savings account ID in the TMS, used to spot a terminal reassigned to another merchant/agent.
+    private Integer parentSavingsId;
+    // Set when the terminal was reassigned: this account stays with the previous owner and terminalId is cleared.
+    private String reassignedFromTerminalId;
+    private String reassignedAt;
 
     public String getAdminSupportPin() {
         return adminSupportPin;
@@ -453,6 +460,22 @@ public class VirtualAccountModel {
 
     public void setUnHashedPin(String unHashedPin) {
         this.unHashedPin = unHashedPin;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getRsm() {
+        return rsm;
+    }
+
+    public void setRsm(String rsm) {
+        this.rsm = rsm;
     }
 
     @Override
