@@ -17,11 +17,8 @@ public class RsmSummaryReportRow {
     private double totalTransfer;
     private double transferCharges;
     private String rsm;
-<<<<<<< HEAD
     // From core banking's pos_transaction_summary for the terminal's account, as at the report's end date.
     private double balanceAsAt;          // book balance at the close of the end date
     private String lastDepositDate;      // yyyy-MM-dd of the latest credit on or before the end date; null if none
     private String lastWithdrawalDate;   // yyyy-MM-dd of the latest debit on or before the end date; null if none
-=======
->>>>>>> a808fda (reports)
 }
