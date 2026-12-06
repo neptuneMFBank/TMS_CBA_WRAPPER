@@ -45,7 +45,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-
 @Slf4j
 @Controller
 public class Cron {
@@ -442,7 +441,6 @@ public class Cron {
                             virtualAccountRepository.save(virtualAccountModel.get());
                         }
 
-                        MerchantData merchant = merchantData.get();
                         String token = helpers.generateRandom8DigitNumber();
                         String hashedPassword = passwordEncoder.encode(token);
                         VirtualAccountModel virtualAccountModel1 = getVirtualAccountModel(customersModel.get(), data, useAcct, hashedPassword);
