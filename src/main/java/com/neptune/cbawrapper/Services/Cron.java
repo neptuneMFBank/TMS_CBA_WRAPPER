@@ -442,6 +442,7 @@ public class Cron {
                             virtualAccountRepository.save(virtualAccountModel.get());
                         }
 
+                        MerchantData merchant = merchantData.get();
                         String token = helpers.generateRandom8DigitNumber();
                         String hashedPassword = passwordEncoder.encode(token);
                         VirtualAccountModel virtualAccountModel1 = getVirtualAccountModel(customersModel.get(), data, useAcct, hashedPassword);
