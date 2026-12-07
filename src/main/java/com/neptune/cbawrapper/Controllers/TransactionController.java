@@ -270,14 +270,14 @@ public class TransactionController {
             }
         }
 
-        if (request.isTransfer()) {
-            String blockReason = settlementBlockReason(request);
-            if (blockReason != null) {
-                errorLoggingException.logError("SETTLEMENT_ACCOUNT_CHECK", request.getTerminalId(), blockReason);
-                ResponseSchema<?> responseSchema = new ResponseSchema<>(403, blockReason, null, "", ZonedDateTime.now(), false);
-                return immediateResult(new ResponseEntity<>(responseSchema, HttpStatus.FORBIDDEN));
-            }
-        }
+//        if (request.isTransfer()) {
+//            String blockReason = settlementBlockReason(request);
+//            if (blockReason != null) {
+//                errorLoggingException.logError("SETTLEMENT_ACCOUNT_CHECK", request.getTerminalId(), blockReason);
+//                ResponseSchema<?> responseSchema = new ResponseSchema<>(403, blockReason, null, "", ZonedDateTime.now(), false);
+//                return immediateResult(new ResponseEntity<>(responseSchema, HttpStatus.FORBIDDEN));
+//            }
+//        }
 
         Optional<PlatformCharges> platformCharges = platformChargeRepository.getChargeByName(request.getTransactionPlatform());
         if (platformCharges.isEmpty()) {
