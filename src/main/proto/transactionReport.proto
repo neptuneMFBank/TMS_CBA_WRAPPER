@@ -61,10 +61,13 @@ message PosTransactionSummaryResponse {
 message PosTransactionSummary {
   string account_number = 1;
   int64 transaction_count = 2;
-  double total_amount = 3;  // sum of absolute transaction amounts (credits)
-  double total_card_charge=4;
-  double total_inward_charge=5;
-  double total_outward_charge=6;
+  double total_amount = 3;  // sum of credit amounts only (debits excluded)
+  double total_card_charge = 4;     // charges on card (POS) withdrawals
+  double total_inward_charge = 5;   // pay-by-transfer fee on inward transfers
+  double total_outward_charge = 6;  // pay-by-transfer fee on outward transfers
+  double balance_as_at = 7;         // book balance at the close of end_date (all postings up to end_date)
+  string last_deposit_date = 8;     // yyyy-MM-dd of the latest credit on or before end_date; empty if none
+  string last_withdrawal_date = 9;  // yyyy-MM-dd of the latest debit on or before end_date; empty if none
 }
 
 message AuditRequest {

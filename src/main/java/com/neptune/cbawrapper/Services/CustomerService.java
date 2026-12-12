@@ -328,6 +328,28 @@ public class CustomerService {
         return response;
     }
 
+    /**
+     * The corporate customer that owns the account, or empty when core banking has none. Unlike getCustomerAcctNum,
+     * any other failure (core banking down, timeout) is thrown, so callers don't report it as "not found".
+     */
+    public java.util.Optional<Customer.GetCorporateByAccountResponse> findCorporateCustomerByAccount(String accountNumber) {
+        ManagedChannel channel = ManagedChannelBuilder.forAddress(customer_server_ip, customer_server_port).usePlaintext().build();
+        try {
+            Customer.GetCorporateByAccountResponse response = CustomerServiceGrpc.newBlockingStub(channel)
+                    .withDeadlineAfter(30, java.util.concurrent.TimeUnit.SECONDS)
+                    .getCorporateCustomerByAccount(Customer.GetCustomerByAccountRequest.newBuilder()
+                            .setAccountNumber(accountNumber).setSignedKey("").build());
+            return response.getId().isBlank() ? java.util.Optional.empty() : java.util.Optional.of(response);
+        } catch (StatusRuntimeException e) {
+            if (e.getStatus().getCode() == Status.Code.NOT_FOUND) {
+                return java.util.Optional.empty();
+            }
+            throw e;
+        } finally {
+            channel.shutdownNow();
+        }
+    }
+
     public Customer.GetCorporateByAccountResponse getCustomerAcctNum(String accountNum) {
         ManagedChannel channel = ManagedChannelBuilder.forAddress(customer_server_ip, customer_server_port).usePlaintext().build();
         Customer.GetCorporateByAccountResponse response = null;

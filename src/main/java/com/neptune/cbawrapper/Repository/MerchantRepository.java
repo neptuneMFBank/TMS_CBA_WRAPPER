@@ -23,7 +23,6 @@ public interface MerchantRepository extends MongoRepository<MerchantData, String
 
     Optional<MerchantData> findFirstByOrderByCreatedAtDesc();
 
-
     @Query("{ 'terminalId': { $in: ?0 } }")
     List<MerchantData> findByTerminalIdIn(List<String> terminalId);
 

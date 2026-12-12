@@ -16,6 +16,14 @@ public class PendingTerminalData {
     private Integer businessSavingsId;
     private String businessWalletId;
     private String staffId;
+    // The owner's wallet (core banking account), from pending-wallet-sync.
+    private String parentWalletId;
+    // Set when the terminal was reassigned in the TMS to a customer that already exists on core banking: this
+    // account is linked as the terminal's virtual account instead of opening a new one.
+    private String existingAccountNumber;
+    private String cbaCustomerId;
+    private String ownerMobileNo;
+    private String ownerEmail;
 
     public String getParentEntityName() {
         return parentEntityName;
@@ -138,6 +146,46 @@ public class PendingTerminalData {
         this.staffId = staffId;
     }
 
+    public String getParentWalletId() {
+        return parentWalletId;
+    }
+
+    public void setParentWalletId(String parentWalletId) {
+        this.parentWalletId = parentWalletId;
+    }
+
+    public String getExistingAccountNumber() {
+        return existingAccountNumber;
+    }
+
+    public void setExistingAccountNumber(String existingAccountNumber) {
+        this.existingAccountNumber = existingAccountNumber;
+    }
+
+    public String getCbaCustomerId() {
+        return cbaCustomerId;
+    }
+
+    public void setCbaCustomerId(String cbaCustomerId) {
+        this.cbaCustomerId = cbaCustomerId;
+    }
+
+    public String getOwnerMobileNo() {
+        return ownerMobileNo;
+    }
+
+    public void setOwnerMobileNo(String ownerMobileNo) {
+        this.ownerMobileNo = ownerMobileNo;
+    }
+
+    public String getOwnerEmail() {
+        return ownerEmail;
+    }
+
+    public void setOwnerEmail(String ownerEmail) {
+        this.ownerEmail = ownerEmail;
+    }
+
     @Override
     public String toString() {
         return "PendingTerminalData{" +
@@ -153,6 +201,8 @@ public class PendingTerminalData {
                 ", parentSavingsId=" + parentSavingsId +
                 ", terminalId='" + terminalId + '\'' +
                 ", staffId='" + staffId + '\'' +
+                ", existingAccountNumber='" + existingAccountNumber + '\'' +
+                ", cbaCustomerId='" + cbaCustomerId + '\'' +
                 '}';
     }
 }

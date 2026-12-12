@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.core.env.Environment;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.text.DecimalFormat;
 import java.time.*;
@@ -14,7 +15,7 @@ import java.time.format.DateTimeFormatter;
 @EnableFeignClients
 @EnableScheduling
 public class CbawrapperApplication {
-	public static void main(String[] args) {
+    public static void main(String[] args) {
 		DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 		LocalDate startDate = LocalDate.parse("2025-09-31", formatter);
 		LocalDateTime localDateTime = startDate.atTime(LocalTime.MIDNIGHT);
