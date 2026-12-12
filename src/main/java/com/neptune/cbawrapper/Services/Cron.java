@@ -402,6 +402,21 @@ public class Cron {
             List<VirtualAccountModel> findByVirtualAccountsByTerminalId = virtualAccountRepository.findByVirtualAccountsByTerminalId(details2);
 
             for (PendingTerminalData data : pendingTerminalData) {
+                // Reassigned in the TMS to a customer that already exists on core banking (and maybe not here):
+                // their existing account becomes the terminal's virtual account.
+                if (StringUtils.isNoneBlank(data.getExistingAccountNumber(), data.getCbaCustomerId())) {
+                    try {
+                        linkExistingAccount(data, findByVirtualAccountsByTerminalId);
+                    } catch (Exception e) {
+                        log.error("Could not link account {} to terminal {}", data.getExistingAccountNumber(), data.getTerminalId(), e);
+                        ErrorLogsModel errorLogsModel = new ErrorLogsModel("Virtual_account_link_existing", e.getMessage());
+                        errorLogsModel.setCreatedAt(Instant.now());
+                        errorLogsModel.setUpdatedAt(Instant.now());
+                        errorLogsModel.setType("CUSTOMER_VIRTUAL_ACCOUNT");
+                        errorLogsRepository.save(errorLogsModel);
+                    }
+                    continue;
+                }
                 Optional<CustomersModel> customersModel = customersModels.stream().filter(customersModel1 -> data.getParentSavingsId().equals(customersModel1.getSavingsId())).findFirst();
                 System.out.println("444444444444444");
                 System.out.println("env = " + env);
@@ -465,6 +480,96 @@ public class Cron {
             errorLogsModel.setType("CUSTOMER_VIRTUAL_ACCOUNT");
             errorLogsRepository.save(errorLogsModel);
         }
+    }
+
+    /**
+     * A terminal reassigned in the TMS to a customer that already exists on core banking: links the customer's
+     * existing account (e.g. their e-business account) as the terminal's virtual account, as was done by hand before.
+     * The account is made the customer's POS settlement account, the OTP is sent, and updateVirtualAccountToCorePay
+     * then saves it as the terminal's wallet in the TMS.
+     * <p>
+     * If the account is already another terminal's virtual account, the terminal instead gets a new account opened
+     * under the same customer (updateVirtualAccount), since one account number can only be one virtual account here.
+     */
+    private void linkExistingAccount(PendingTerminalData data, List<VirtualAccountModel> terminalAccounts) {
+        String account = data.getExistingAccountNumber().trim();
+        Optional<VirtualAccountModel> current = terminalAccounts.stream()
+                .filter(va -> data.getTerminalId().equals(va.getTerminalId())).findFirst();
+
+        if (current.isPresent() && account.equals(current.get().getVirtual_account_number())) {
+            // Already linked; only the write-back to the TMS is missing.
+            if (Boolean.TRUE.equals(current.get().getIs_updated())) {
+                current.get().setIs_updated(false);
+                virtualAccountRepository.save(current.get());
+            }
+            return;
+        }
+        if (current.isPresent()) {
+            log.info("terminal {} reassigned to core banking customer {}, retiring virtual account {}", data.getTerminalId(),
+                    data.getCbaCustomerId(), current.get().getVirtual_account_number());
+            TerminalOwnership.retire(current.get());
+            virtualAccountRepository.save(current.get());
+        }
+
+        String token = helpers.generateRandom8DigitNumber();
+        String hashedPassword = passwordEncoder.encode(token);
+        List<VirtualAccountModel> sameAccount = virtualAccountRepository.findAllByVirtualAccountNumber(account);
+        boolean usedByAnotherTerminal = sameAccount.stream().anyMatch(va -> StringUtils.isNotBlank(va.getTerminalId()));
+        // The account was this customer's virtual account before and has been detached: attach it again rather than
+        // saving a second record with the same account number.
+        Optional<VirtualAccountModel> detached = usedByAnotherTerminal ? Optional.empty() : sameAccount.stream().findFirst();
+
+        VirtualAccountModel va = detached.orElseGet(VirtualAccountModel::new);
+        va.setPhone_number(data.getOwnerMobileNo());
+        va.setAccount_name(data.getParentEntityName() + "_" + data.getTerminalName());
+        va.setEmail(data.getOwnerEmail());
+        va.setBvn("");
+        va.setNin("");
+        va.setOtp(hashedPassword);
+        va.setOtpUsed(false);
+        va.setTerminalId(data.getTerminalId());
+        va.setReassignedFromTerminalId(null);
+        va.setReassignedAt(null);
+        va.setRsm(data.getStaffId());
+        va.setParentSavingsId(data.getParentSavingsId());
+        va.setPayBills(true);
+        va.setInitiateTrans(true);
+        va.setIs_updated(false);
+        va.setParent_id(data.getCbaCustomerId());
+        va.setParent_account(account);
+        va.setBusinessName(data.getBusinessName());
+        va.setBusinessSavingsId(data.getBusinessSavingsId());
+        va.setBusinessWalletId(data.getBusinessWalletId());
+        if (detached.isEmpty()) {
+            va.setCreated_at(ZonedDateTime.now().toString());
+        }
+        va.setUpdated_at(ZonedDateTime.now().toString());
+
+        if (usedByAnotherTerminal) {
+            log.warn("Account {} is already another terminal's virtual account; terminal {} gets a new account under customer {}",
+                    account, data.getTerminalId(), data.getCbaCustomerId());
+            va.setVirtual_account_number(null);
+            virtualAccountRepository.save(va);
+            sendOtpSms(va, token);
+            return;
+        }
+
+        va.setVirtual_account_number(account);
+        va.setSyncToBiz(false);
+        va.setAccountAdded(true);
+        va.setCustomerUpdateRequired(false);
+        virtualAccountRepository.save(va);
+        log.info("terminal {} linked to existing account {} of core banking customer {}", data.getTerminalId(), account,
+                data.getCbaCustomerId());
+
+        try {
+            customerService.toggleCustomerAcct(Customer.ToggleIsPosSettlementAccountRequest.newBuilder()
+                    .setAccountNumber(account).setInitiator("").build());
+        } catch (Exception e) {
+            log.error("Could not make {} the POS settlement account of customer {}", account, data.getCbaCustomerId(), e);
+        }
+        sendOtpSms(va, token);
+        sendPasswordMail(va);
     }
 
     private static VirtualAccountModel getVirtualAccountModel(CustomersModel customersModel, PendingTerminalData data, boolean useAcct, String hashedPassword) {
