@@ -66,7 +66,6 @@ public class TerminalReassignmentController {
         if (found.isEmpty()) {
             return respond(HttpStatus.NOT_FOUND, "No corporate customer found for account " + account, null);
         }
-
         Customer.GetCorporateByAccountResponse c = found.get();
         Customer.CorporateCustomerContactInfo contact = c.getContactInfo();
         AccountData accountData = c.getProductsList().stream()
