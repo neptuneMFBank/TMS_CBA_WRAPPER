@@ -630,7 +630,8 @@ public class Cron {
                 return;
             }
 
-            if(account.getBizUpdateCount() >= 1){
+            // Null on accounts saved before bizUpdateCount had a default: treat it as 0.
+            if(account.getBizUpdateCount() != null && account.getBizUpdateCount() >= 1){
                 return;
             }
 
@@ -1359,12 +1360,20 @@ public class Cron {
             Customer.GetCorporateCustomerResponse response =
                     customerService.getCorporateCustomer(customer.getTin());
 
-            if (response.hasCustomer()) {
+            if (response != null && response.hasCustomer()) {
                 // Extract account number safely
                 String accountNumber = extractAccountNumber(response);
                 if (accountNumber != null) {
                     customer.setAccount_num(accountNumber);
                     customer.setCba_customer_id(response.getCustomer().getId());
+                    return new CustomerCheckResult(customer, true);
+                }
+            }else {
+                Customer.GetCorporateByAccountResponse getCorporateByAccountResponse =
+                        customerService.getCustomerAcctNum(customer.getAccount_num());
+
+                if(response != null){
+                    customer.setCba_customer_id(getCorporateByAccountResponse.getId());
                     return new CustomerCheckResult(customer, true);
                 }
             }

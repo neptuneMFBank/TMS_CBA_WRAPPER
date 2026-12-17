@@ -23,7 +23,7 @@ public class VirtualAccountModel {
     private Boolean isSyncToBiz = false;
     private Boolean accountAdded = false;
     private Boolean customerUpdateRequired = false;
-    private Integer bizUpdateCount;
+    private Integer bizUpdateCount = 0;
     private String parent_id;
     private String parent_account;
     private Boolean isMessageSent = false;
