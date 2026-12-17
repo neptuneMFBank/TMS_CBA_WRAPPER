@@ -1378,6 +1378,7 @@ public class Cron {
                 }
             }
 
+
             return new CustomerCheckResult(customer, false);
 
         } catch (Exception e) {
