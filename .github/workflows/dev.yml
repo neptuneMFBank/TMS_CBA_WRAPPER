@@ -1,7 +1,4 @@
 name: build_deploy_dev
-# Dev pipeline: push/merge to main -> build image -> bump dev chart
-# (NEPTUNE-MFB-CBA/pos-helmchart, cbawrapper/values.yaml) -> Argo CD syncs dev.
-# Mirrors prod.yml (prod branch -> new-helmcharts pos/cba-wrapper).
 on:
   push:
     branches:
