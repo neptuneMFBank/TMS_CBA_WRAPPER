@@ -335,9 +335,9 @@ public class Cron {
                             (existing, replacement) -> existing
                     ));
 
+            // Every customer is sent: those with a POS request too (the businesses that get terminals), whose wallet
+            // is the merchant's business account when useAcct is set. All of them are marked updated below.
             List<Data> data1 = customersModels.stream()
-                    .filter(customer -> customer.getTin() == null
-                            || !merchantMap.containsKey(customer.getTin()))
                     .map(customer -> {
                         MerchantData merchant = merchantMap.get(customer.getTin());
 
@@ -439,12 +439,13 @@ public class Cron {
                                 .filter(m -> !reassigned || StringUtils.equals(m.getTin(), tin))
                                 .or(() -> helpers.getMerchant(tin));
 
-                        // A new terminal needs the merchant row from its POS request. A reassigned terminal already
-                        // exists, so its new owner usually has no unused POS request: its account is built from the
-                        // customer record, taking useAcct from any merchant row the new owner has.
-                        if (merchantData.isEmpty() && !reassigned) {
-                            log.warn("No available merchant for terminal {}, skipping virtual account creation", data.getTerminalId());
-                            continue;
+                        // Without an unused POS request (a business created and given its terminal in the TMS, or a
+                        // reassigned terminal's new owner) the account is built from the customer record, taking
+                        // useAcct from any merchant row the owner has; with none, updateVirtualAccount opens a new
+                        // account under the customer.
+                        if (merchantData.isEmpty()) {
+                            log.info("No unused POS request for terminal {}, creating its virtual account from customer {}",
+                                    data.getTerminalId(), customersModel.get().getCba_customer_id());
                         }
                         boolean useAcct = merchantData.map(m -> Boolean.TRUE.equals(m.getUseAcct()))
                                 .orElseGet(() -> TerminalOwnership.useAcct(merchantRepository.findByTin(tin)));
